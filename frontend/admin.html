@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Vendedora — Mi Tienda</title>
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔐</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --rosa:#f472b6; --rosa-d:#db2777; --rosa-s:#fce7f3;
+      --gris:#6b7280; --borde:#e5e7eb; --fondo:#f9fafb;
+      --exito:#10b981; --danger:#ef4444; --warn:#f59e0b;
+      --azul:#3b82f6; --radio:10px;
+      --font:'Nunito',system-ui,sans-serif;
+    }
+    body { font-family:var(--font); background:var(--fondo); color:#1f2937; min-height:100vh; }
+    a { color:var(--rosa-d); text-decoration:none; }
+
+    /* Layout */
+    .app   { display:flex; min-height:100vh; }
+    .aside { width:220px; background:#1f2937; color:#e5e7eb; display:flex; flex-direction:column; flex-shrink:0; transition:transform .3s; }
+    .main  { flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0; }
+
+    /* Sidebar */
+    .sidebar-logo { padding:1.4rem 1.2rem; font-size:1.1rem; font-weight:800;
+      background:linear-gradient(135deg,var(--rosa),var(--rosa-d));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .nav { list-style:none; flex:1; padding:.5rem 0; }
+    .nav li a, .nav li button {
+      display:flex; align-items:center; gap:.7rem;
+      padding:.7rem 1.2rem; width:100%; background:none; border:none;
+      color:#d1d5db; font-family:var(--font); font-size:.9rem; font-weight:600;
+      cursor:pointer; text-decoration:none; transition:background .15s;
+    }
+    .nav li a:hover, .nav li button:hover, .nav li.active a, .nav li.active button { background:#374151; color:#fff; }
+    .sidebar-footer { padding:1rem 1.2rem; border-top:1px solid #374151; }
+    .logout-btn { width:100%; padding:.5rem; background:none; border:1px solid #374151;
+      border-radius:6px; color:#9ca3af; font-family:var(--font); font-size:.85rem;
+      cursor:pointer; transition:all .2s; }
+    .logout-btn:hover { background:#374151; color:#fff; }
+
+    /* Top bar */
+    .topbar { background:#fff; border-bottom:1px solid var(--borde);
+      padding:.9rem 1.5rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+    .topbar h1 { font-size:1.15rem; font-weight:700; }
+    .topbar-actions { display:flex; align-items:center; gap:.5rem; }
+
+    /* Content */
+    .content { flex:1; padding:1.5rem; overflow-y:auto; }
+
+    /* Stats */
+    .stats-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:1rem; margin-bottom:1.5rem; }
+    .stat-card  { background:#fff; border:1px solid var(--borde); border-radius:var(--radio); padding:1rem 1.2rem; }
+    .stat-card .label { font-size:.78rem; color:var(--gris); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+    .stat-card .value { font-size:1.6rem; font-weight:900; margin:.2rem 0; }
+    .stat-card.rosa  .value { color:var(--rosa-d); }
+    .stat-card.verde .value { color:var(--exito); }
+    .stat-card.azul  .value { color:var(--azul); }
+    .stat-card.amber .value { color:var(--warn); }
+
+    /* Tabla */
+    .table-wrap { background:#fff; border:1px solid var(--borde); border-radius:var(--radio); overflow:hidden; overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:.88rem; min-width:500px; }
+    thead th { background:#f3f4f6; padding:.7rem 1rem; text-align:left; font-weight:700; color:var(--gris); font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
+    tbody tr { border-top:1px solid var(--borde); transition:background .1s; }
+    tbody tr:hover { background:#fafafa; }
+    td { padding:.65rem 1rem; vertical-align:middle; }
+
+    /* Badges */
+    .badge { display:inline-block; padding:.2rem .65rem; border-radius:50px; font-size:.75rem; font-weight:700; }
+    .b-disponible { background:#d1fae5; color:#065f46; }
+    .b-reservado  { background:#fef3c7; color:#92400e; }
+    .b-vendido    { background:#fee2e2; color:#991b1b; }
+    .b-pendiente  { background:#fef3c7; color:#92400e; }
+    .b-pagado     { background:#d1fae5; color:#065f46; }
+    .b-enviado    { background:#dbeafe; color:#1e40af; }
+    .b-cancelado  { background:#f3f4f6; color:#6b7280; }
+
+    /* Botones */
+    .btn { display:inline-flex; align-items:center; gap:.35rem; padding:.45rem .9rem;
+      border-radius:50px; border:none; font-family:var(--font); font-weight:700;
+      font-size:.82rem; cursor:pointer; transition:all .15s; white-space:nowrap; }
+    .btn-primary { background:var(--rosa); color:#fff; }
+    .btn-primary:hover { background:var(--rosa-d); }
+    .btn-sm { padding:.3rem .7rem; font-size:.78rem; }
+    .btn-outline { background:transparent; border:1.5px solid var(--borde); color:#374151; }
+    .btn-outline:hover { border-color:var(--rosa); color:var(--rosa-d); }
+    .btn-danger { background:var(--danger); color:#fff; }
+    .btn-danger:hover { background:#dc2626; }
+    .btn-success { background:var(--exito); color:#fff; }
+    .btn-warn { background:var(--warn); color:#fff; }
+    .btn-icon { background:none; border:none; cursor:pointer; padding:.3rem; font-size:1rem; border-radius:6px; }
+    .btn-icon:hover { background:var(--borde); }
+    .btn:disabled { opacity:.5; cursor:not-allowed; }
+
+    /* Formularios */
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    .form-group { display:flex; flex-direction:column; gap:.35rem; }
+    .form-group.full { grid-column:1/-1; }
+    label { font-weight:600; font-size:.85rem; color:#374151; }
+    input, select, textarea { padding:.55rem .8rem; border:1.5px solid var(--borde); border-radius:8px;
+      font-family:var(--font); font-size:.88rem; outline:none; transition:border .2s; width:100%; }
+    input:focus, select:focus, textarea:focus { border-color:var(--rosa); }
+    textarea { resize:vertical; min-height:80px; }
+    .form-actions { display:flex; gap:.7rem; margin-top:1rem; justify-content:flex-end; flex-wrap:wrap; }
+
+    /* Modal */
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:300;
+      display:flex; align-items:center; justify-content:center; padding:1rem; }
+    .modal { background:#fff; border-radius:var(--radio); width:min(580px,100%);
+      max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,.2); }
+    .modal-header { padding:1.2rem 1.5rem; border-bottom:1px solid var(--borde);
+      display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; background:#fff; z-index:1; }
+    .modal-header h3 { font-size:1.05rem; }
+    .modal-body { padding:1.5rem; }
+    .close-x { background:none; border:none; font-size:1.3rem; cursor:pointer; color:var(--gris); }
+    .close-x:hover { color:#1f2937; }
+
+    /* Auth screens */
+    .auth-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center;
+      background:linear-gradient(135deg,#fdf2f8,#fce7f3); padding:1rem; }
+    .auth-card { background:#fff; border-radius:16px; padding:2rem 1.8rem;
+      width:min(420px,100%); box-shadow:0 8px 30px rgba(0,0,0,.12); }
+    .auth-card h1 { font-size:1.4rem; margin:.6rem 0 .3rem; }
+    .auth-card p  { color:var(--gris); font-size:.9rem; margin-bottom:1.4rem; }
+    .auth-field   { margin-bottom:.9rem; }
+    .auth-tabs    { display:flex; background:#f3f4f6; border-radius:8px; padding:.25rem; margin-bottom:1.5rem; }
+    .auth-tab     { flex:1; padding:.4rem; border:none; border-radius:6px; background:transparent;
+      font-family:var(--font); font-size:.88rem; font-weight:700; cursor:pointer; color:var(--gris); }
+    .auth-tab.active { background:#fff; color:#1f2937; box-shadow:0 1px 4px rgba(0,0,0,.1); }
+
+    /* Misc */
+    .section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.2rem; flex-wrap:wrap; gap:.5rem; }
+    .section-header h2 { font-size:1.1rem; }
+    .empty { text-align:center; padding:3rem 1rem; color:var(--gris); }
+    .empty .ei { font-size:2.5rem; margin-bottom:.5rem; }
+    .spinner { display:inline-block; width:16px; height:16px; border:2.5px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin .7s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .toast { position:fixed; bottom:1.5rem; right:1.5rem; background:#1f2937; color:#fff; padding:.7rem 1.2rem; border-radius:8px; font-size:.88rem; font-weight:600; z-index:500; animation:toastIn .3s; max-width:90vw; }
+    @keyframes toastIn { from { opacity:0; transform:translateY(8px); } }
+    .tabs { display:flex; gap:.3rem; background:#f3f4f6; padding:.3rem; border-radius:8px; margin-bottom:1.2rem; flex-wrap:wrap; }
+    .tab { padding:.4rem .9rem; border:none; border-radius:6px; background:transparent; font-family:var(--font); font-size:.85rem; font-weight:600; cursor:pointer; color:var(--gris); }
+    .tab.active { background:#fff; color:#1f2937; box-shadow:0 1px 4px rgba(0,0,0,.1); }
+    .img-preview { width:100%; max-height:160px; object-fit:cover; border-radius:8px; margin-top:.5rem; }
+    select.status-sel { padding:.3rem .5rem; border-radius:6px; font-size:.82rem; border:1px solid var(--borde); }
+    .error-box { background:#fee2e2; color:#991b1b; padding:.75rem; border-radius:8px; font-size:.88rem; margin-bottom:1rem; }
+    .success-box { background:#d1fae5; color:#065f46; padding:.75rem; border-radius:8px; font-size:.88rem; margin-bottom:1rem; }
+
+    .mobile-card-list { display:none; }
+    .mobile-card { background:#fff; border:1px solid var(--borde); border-radius:12px; padding:1rem; display:flex; flex-direction:column; gap:.6rem; box-shadow:0 1px 4px rgba(0,0,0,.04); }
+    .mobile-card .row { display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; }
+    .preview-chip { display:flex; align-items:center; gap:.65rem; }
+    .preview-chip img { width:42px; height:52px; object-fit:cover; border-radius:8px; border:1px solid var(--borde); background:#f9fafb; }
+    .item-preview { display:flex; align-items:center; gap:.65rem; }
+    .item-preview img { width:44px; height:56px; object-fit:cover; border-radius:8px; border:1px solid var(--borde); background:#f9fafb; }
+
+    /* Hamburger menu */
+    .ham-btn { display:none; background:none; border:none; font-size:1.5rem; cursor:pointer; padding:.3rem; }
+    .sidebar-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:150; }
+
+    /* Order detail */
+    .order-detail { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    .order-detail .full { grid-column:1/-1; }
+    .detail-row .dk { font-size:.8rem; color:var(--gris); font-weight:600; }
+    .detail-row .dv { font-weight:700; }
+
+
+    .session-warning-bar { display:flex; align-items:flex-start; justify-content:space-between; gap:.9rem; background:linear-gradient(135deg,#fff7ed,#fffbeb); color:#9a3412; border-bottom:1px solid #fdba74; padding:1rem 1.1rem; flex-wrap:wrap; box-shadow:0 2px 10px rgba(234,88,12,.08); }
+    .session-warning-copy { flex:1; min-width:240px; }
+    .session-warning-title { font-size:.92rem; font-weight:800; margin-bottom:.18rem; color:#7c2d12; }
+    .session-warning-copy p { font-size:.84rem; line-height:1.45; color:#9a3412; }
+    .session-warning-actions { display:flex; gap:.55rem; flex-wrap:wrap; align-items:center; }
+    .btn-renew { background:#ea580c; color:#fff; border:none; border-radius:999px; padding:.55rem .95rem; min-height:42px; font-family:var(--font); font-weight:800; cursor:pointer; box-shadow:0 4px 10px rgba(194,65,12,.12); }
+    .btn-renew:hover { background:#c2410c; }
+    .btn-renew-logout { background:#7c2d12; }
+
+    /* Responsive */
+    @media(max-width:768px) {
+      .aside { position:fixed; top:0; left:0; height:100%; z-index:200; transform:translateX(-100%); }
+      .aside.open { transform:translateX(0); }
+      .sidebar-overlay.show { display:block; }
+      .ham-btn { display:block; }
+      .content { padding:1rem; }
+      .topbar  { padding:.75rem 1rem; }
+      .stats-grid { grid-template-columns:repeat(2,1fr); gap:.75rem; }
+      .form-grid  { grid-template-columns:1fr; }
+      .order-detail { grid-template-columns:1fr; }
+      .form-actions { justify-content:stretch; }
+      .form-actions .btn { flex:1; justify-content:center; }
+      .mobile-card-list { display:grid; gap:.75rem; }
+      .table-wrap.mobile-hide { display:none; }
+    }
+    @media(max-width:480px) {
+      .stats-grid { grid-template-columns:repeat(2,1fr); gap:.5rem; }
+      .stat-card .value { font-size:1.3rem; }
+      .topbar h1 { font-size:1rem; }
+      .modal-body { padding:1rem; }
+      .modal-header { padding:1rem 1.1rem; }
+      .mobile-card { padding:.9rem; gap:.7rem; }
+      .mobile-card .row { gap:.7rem; }
+      .preview-chip { gap:.55rem; }
+      .preview-chip img { width:46px; height:58px; }
+      .btn { min-height:42px; }
+      .tabs { gap:.25rem; }
+      .tab { flex:1 1 calc(50% - .25rem); text-align:center; }
+      .session-warning-bar { padding:.95rem .9rem; gap:.8rem; }
+      .session-warning-copy { min-width:100%; }
+      .session-warning-title { font-size:.9rem; }
+      .session-warning-copy p { font-size:.82rem; }
+      .session-warning-actions { width:100%; }
+      .session-warning-actions .btn-renew { flex:1; justify-content:center; }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="/js/api.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+const fmt = n => `$\u00a0${Number(n).toLocaleString("es-CL")}`;
+
+
+// ── Auth Screen ───────────────────────────────────────────────
+function AuthScreen({ onLogin }) {
+  const [tab, setTab]     = useState("login"); // "login" | "register"
+  const [form, setForm]   = useState({ nombre:"", apellido:"", email:"", genero:"", password:"", password2:"" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const h = k => e => setForm({ ...form, [k]: e.target.value });
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    if (!form.email || !form.password) { setError("Completa todos los campos"); return; }
+    setError(""); setLoading(true);
+    try {
+      const res = await api.login(form.email, form.password);
+      localStorage.setItem("seller_token", res.token);
+      localStorage.setItem("seller_data",  JSON.stringify(res.seller));
+      onLogin(res.seller);
+    } catch (err) { setError(err.message); }
+    finally { setLoading(false); }
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    if (!form.nombre || !form.apellido || !form.email || !form.password)
+      { setError("Completa todos los campos obligatorios"); return; }
+    if (form.password !== form.password2)
+      { setError("Las contraseñas no coinciden"); return; }
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(form.password))
+      { setError("La contraseña debe tener al menos 8 caracteres, una letra y un número"); return; }
+    setError(""); setLoading(true);
+    try {
+      await api.register({ nombre: form.nombre, apellido: form.apellido, email: form.email, genero: form.genero, password: form.password });
+      setTab("login");
+      setForm({ ...form, password:"", password2:"" });
+      setError("");
+      alert("✅ Cuenta creada. Inicia sesión con tu email y contraseña.");
+    } catch (err) { setError(err.message); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="auth-wrap">
+      <div className="auth-card">
+        <div style={{textAlign:"center", marginBottom:"1rem"}}>
+          <div style={{fontSize:"2.5rem"}}>👗</div>
+          <h1>Panel Vendedora</h1>
+          <p>Gestiona tus prendas y pedidos</p>
+        </div>
+
+        <div className="auth-tabs">
+          <button className={`auth-tab${tab==="login"?" active":""}`} onClick={()=>{setTab("login");setError("")}}>Iniciar sesión</button>
+          <button className={`auth-tab${tab==="register"?" active":""}`} onClick={()=>{setTab("register");setError("")}}>Crear cuenta</button>
+        </div>
+
+        {error && <div className="error-box">⚠️ {error}</div>}
+
+        {tab === "login" ? (
+          <form onSubmit={handleLogin}>
+            <div className="auth-field">
+              <label>Email</label>
+              <input type="email" value={form.email} onChange={h("email")} placeholder="tu@email.com" required autoFocus />
+            </div>
+            <div className="auth-field">
+              <label>Contraseña</label>
+              <input type="password" value={form.password} onChange={h("password")} placeholder="••••••••" required />
+            </div>
+            <button type="submit" className="btn btn-primary" style={{width:"100%", marginTop:".5rem"}} disabled={loading}>
+              {loading ? <><span className="spinner"/> Entrando…</> : "Ingresar →"}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleRegister}>
+            <div className="form-grid" style={{marginBottom:".9rem"}}>
+              <div className="form-group">
+                <label>Nombre *</label>
+                <input value={form.nombre} onChange={h("nombre")} placeholder="María" required />
+              </div>
+              <div className="form-group">
+                <label>Apellido *</label>
+                <input value={form.apellido} onChange={h("apellido")} placeholder="González" required />
+              </div>
+              <div className="form-group full">
+                <label>Email *</label>
+                <input type="email" value={form.email} onChange={h("email")} placeholder="maria@email.com" required />
+              </div>
+              <div className="form-group">
+                <label>Género</label>
+                <select value={form.genero} onChange={h("genero")}>
+                  <option value="">Prefiero no decir</option>
+                  <option value="F">Femenino</option>
+                  <option value="M">Masculino</option>
+                  <option value="O">Otro</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Contraseña *</label>
+                <input type="password" value={form.password} onChange={h("password")} placeholder="Mín. 8, una letra y un número" required />
+              </div>
+              <div className="form-group full">
+                <label>Repetir contraseña *</label>
+                <input type="password" value={form.password2} onChange={h("password2")} placeholder="••••••••" required />
+              </div>
+            </div>
+            <button type="submit" className="btn btn-primary" style={{width:"100%"}} disabled={loading}>
+              {loading ? <><span className="spinner"/> Creando cuenta…</> : "✅ Crear cuenta"}
+            </button>
+          </form>
+        )}
+
+        <a href="/" style={{display:"block",textAlign:"center",marginTop:"1.2rem",fontSize:".85rem",color:"var(--gris)"}}>
+          ← Ver tienda pública
+        </a>
+      </div>
+    </div>
+  );
+}
+
+// ── Dashboard stats ───────────────────────────────────────────
+function Dashboard({ onReleaseExpired, toast }) {
+  const [stats, setStats] = useState(null);
+  const [releasing, setReleasing] = useState(false);
+
+  useEffect(() => { api.getStats().then(setStats).catch(()=>{}); }, []);
+
+  async function handleRelease() {
+    setReleasing(true);
+    try {
+      const res = await api.releaseExpired();
+      toast(`${res.liberados} pedido(s) vencido(s) liberado(s)`);
+      api.getStats().then(setStats).catch(()=>{});
+    } catch (err) { toast("Error: " + err.message); }
+    finally { setReleasing(false); }
+  }
+
+  if (!stats) return <div className="empty"><div className="ei">⏳</div><p>Cargando…</p></div>;
+
+  return (
+    <div>
+      <div className="section-header">
+        <h2>📊 Resumen</h2>
+        <button className="btn btn-warn btn-sm" onClick={handleRelease} disabled={releasing}>
+          {releasing ? <><span className="spinner"/> Liberando…</> : "🔓 Liberar reservas vencidas (+24h)"}
+        </button>
+      </div>
+      <div className="stats-grid">
+        <div className="stat-card rosa"><div className="label">Productos</div><div className="value">{stats.productos}</div></div>
+        <div className="stat-card verde"><div className="label">Disponibles</div><div className="value">{stats.disponibles}</div></div>
+        <div className="stat-card azul"><div className="label">Vendidos</div><div className="value">{stats.vendidos}</div></div>
+        <div className="stat-card amber"><div className="label">Pedidos</div><div className="value">{stats.pedidos_total}</div></div>
+        <div className="stat-card rosa"><div className="label">Pendientes</div><div className="value">{stats.pedidos_pendiente}</div></div>
+        <div className="stat-card verde"><div className="label">Recaudado</div><div className="value" style={{fontSize:"1.1rem"}}>{fmt(stats.recaudado)}</div></div>
+      </div>
+      <div style={{background:"#fff",border:"1px solid var(--borde)",borderRadius:"10px",padding:"1.2rem",marginTop:".5rem"}}>
+        <p style={{fontSize:".88rem",color:"var(--gris)"}}>
+          💡 Las reservas vencidas (+24h sin pago) se pueden liberar automáticamente con el botón de arriba.
+          Los productos vuelven a estar disponibles.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── Modal de producto ─────────────────────────────────────────
+// ── Helper: parsear campo imagen (puede ser string o JSON array) ──
+function parseImagen(val) {
+  if (!val) return [];
+  if (val.startsWith("[")) { try { return JSON.parse(val); } catch { return []; } }
+  return [val];
+}
+function firstImagen(val) {
+  const arr = parseImagen(val);
+  return arr[0] || "";
+}
+
+// ── Uploader de fotos (multi-foto) ────────────────────────────
+function PhotoUploader({ fotos, onChange }) {
+  // fotos: array de URLs (strings)
+  const [uploading, setUploading] = useState(false);
+  const [dragOver,  setDragOver]  = useState(false);
+  const inputRef = useRef(null);
+  const MAX_FOTOS = 5;
+
+  async function handleFiles(files) {
+    if (!files || files.length === 0) return;
+    const allowed = Array.from(files).filter(f => f.type.startsWith("image/"));
+    if (!allowed.length) return;
+
+    const disponibles = MAX_FOTOS - fotos.length;
+    if (disponibles <= 0) { alert(`Máximo ${MAX_FOTOS} fotos por prenda.`); return; }
+    const toUpload = allowed.slice(0, disponibles);
+
+    setUploading(true);
+    try {
+      const res = await api.uploadImages(toUpload);
+      if (res.urls) onChange([...fotos, ...res.urls]);
+    } catch(err) { alert("Error al subir imagen: " + err.message); }
+    finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  }
+
+  function onInputChange(e) { handleFiles(e.target.files); }
+  function onDrop(e) { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }
+
+  async function removePhoto(idx) {
+    const url = fotos[idx];
+    if (url && url.startsWith("/uploads/")) {
+      const filename = url.split("/").pop();
+      try { await api.deleteImage(filename); } catch(_) {}
+    }
+    onChange(fotos.filter((_, i) => i !== idx));
+  }
+
+  return (
+    <div>
+      {/* Grid de fotos existentes */}
+      {fotos.length > 0 && (
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(100px,1fr))",gap:".5rem",marginBottom:".75rem"}}>
+          {fotos.map((url, idx) => (
+            <div key={idx} style={{position:"relative",aspectRatio:"3/4",borderRadius:8,overflow:"hidden",background:"#f3f4f6"}}>
+              <img src={url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}
+                onError={e => e.target.style.opacity="0.3"} />
+              {idx === 0 && (
+                <div style={{position:"absolute",top:3,left:3,background:"var(--rosa-d)",color:"#fff",
+                  fontSize:".65rem",fontWeight:700,padding:"1px 5px",borderRadius:4}}>
+                  Principal
+                </div>
+              )}
+              <button type="button"
+                onClick={() => removePhoto(idx)}
+                style={{position:"absolute",top:3,right:3,background:"rgba(0,0,0,.55)",color:"#fff",
+                  border:"none",borderRadius:"50%",width:22,height:22,cursor:"pointer",
+                  fontSize:".8rem",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Zona de subida */}
+      {fotos.length < MAX_FOTOS && (
+        <div
+          style={{
+            border:`2px dashed ${dragOver?"var(--rosa-d)":"var(--borde)"}`,
+            borderRadius:10, background: dragOver?"var(--rosa-s)":"#fafafa",
+            padding:"1.1rem", textAlign:"center", cursor:"pointer", transition:"all .2s"
+          }}
+          onClick={() => inputRef.current?.click()}
+          onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={onDrop}
+        >
+          {uploading ? (
+            <div style={{color:"var(--rosa-d)",fontWeight:700}}>
+              <span className="spinner" style={{borderColor:"var(--rosa-d)",borderTopColor:"transparent",marginRight:".4rem"}}/>
+              Subiendo…
+            </div>
+          ) : (
+            <>
+              <div style={{fontSize:"1.8rem",marginBottom:".3rem"}}>📷</div>
+              <div style={{fontWeight:700,fontSize:".88rem"}}>
+                {fotos.length === 0 ? "Agregar fotos" : `Agregar más (${fotos.length}/${MAX_FOTOS})`}
+              </div>
+              <div style={{fontSize:".75rem",color:"var(--gris)",marginTop:".2rem"}}>
+                Toca para elegir o arrastra · Cámara o galería en móvil
+              </div>
+              <div style={{fontSize:".7rem",color:"var(--gris)",marginTop:".2rem"}}>
+                JPG, PNG, WEBP · máx. 5 MB por foto
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        style={{display:"none"}}
+        onChange={onInputChange}
+      />
+    </div>
+  );
+}
+
+// ── Modal de producto ─────────────────────────────────────────
+function ProductModal({ product, onClose, onSave }) {
+  // fotos: array interno de URLs
+  const [fotos, setFotos]     = useState(() => parseImagen(product?.imagen || ""));
+  const [form, setForm]       = useState({
+    nombre:     product?.nombre     || "",
+    precio:     product?.precio     || "",
+    talla:      product?.talla      || "",
+    descripcion:product?.descripcion|| "",
+    estado:     product?.estado     || "disponible",
+  });
+  const [loading, setLoading] = useState(false);
+  const [error,   setError]   = useState("");
+  const h = k => e => setForm({ ...form, [k]: e.target.value });
+
+  async function submit(e) {
+    e.preventDefault();
+    if (!form.nombre.trim())      { setError("El nombre es obligatorio"); return; }
+    if (!form.precio || Number(form.precio) <= 0) { setError("Precio inválido"); return; }
+    setError(""); setLoading(true);
+    try {
+      // Guardar fotos como JSON array si hay varias, o string simple si hay una
+      const imagenVal = fotos.length === 0 ? "" :
+                        fotos.length === 1 ? fotos[0] :
+                        JSON.stringify(fotos);
+      const payload = { ...form, imagen: imagenVal };
+      if (product) await api.updateProduct(product.id, payload);
+      else         await api.createProduct(payload);
+      onSave();
+    } catch (err) { setError(err.message); }
+    finally { setLoading(false); }
+  }
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target===e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-header">
+          <h3>{product ? "✏️ Editar prenda" : "➕ Nueva prenda"}</h3>
+          <button className="close-x" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body">
+          {error && <div className="error-box">⚠️ {error}</div>}
+          <form onSubmit={submit}>
+            <div className="form-grid">
+              <div className="form-group full">
+                <label>Nombre *</label>
+                <input value={form.nombre} onChange={h("nombre")} placeholder="Ej: Polera Zara azul" required />
+              </div>
+              <div className="form-group">
+                <label>Precio (CLP) *</label>
+                <input type="number" value={form.precio} onChange={h("precio")} placeholder="8000" min="1" required />
+              </div>
+              <div className="form-group">
+                <label>Talla</label>
+                <input value={form.talla} onChange={h("talla")} placeholder="S, M, L, 38…" />
+              </div>
+              <div className="form-group full">
+                <label>Descripción</label>
+                <textarea value={form.descripcion} onChange={h("descripcion")} placeholder="Describe el estado, tela, etc." maxLength={500} />
+              </div>
+              <div className="form-group full">
+                <label>Fotos de la prenda <span style={{fontWeight:400,color:"var(--gris)"}}>(hasta 5)</span></label>
+                <PhotoUploader fotos={fotos} onChange={setFotos} />
+              </div>
+              {product && (
+                <div className="form-group">
+                  <label>Estado</label>
+                  <select value={form.estado} onChange={h("estado")}>
+                    <option value="disponible">Disponible</option>
+                    <option value="reservado">Reservado</option>
+                    <option value="vendido">Vendido</option>
+                  </select>
+                </div>
+              )}
+            </div>
+            <div className="form-actions">
+              <button type="button" className="btn btn-outline" onClick={onClose}>Cancelar</button>
+              <button type="submit" className="btn btn-primary" disabled={loading}>
+                {loading ? <><span className="spinner"/> Guardando…</> : "💾 Guardar"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Lista de productos ────────────────────────────────────────
+function ProductsView({ toast }) {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading]   = useState(true);
+  const [modal, setModal]       = useState(null); // null | "new" | product
+
+  const load = () => {
+    setLoading(true);
+    api.getMyProducts().then(setProducts).catch(()=>{}).finally(()=>setLoading(false));
+  };
+  useEffect(load, []);
+
+  async function del(p) {
+    if (!confirm(`¿Eliminar "${p.nombre}"?`)) return;
+    try { await api.deleteProduct(p.id); toast("Producto eliminado"); load(); }
+    catch (err) { toast("Error: " + err.message); }
+  }
+
+  return (
+    <div>
+      <div className="section-header">
+        <h2>👗 Mis prendas</h2>
+        <button className="btn btn-primary btn-sm" onClick={()=>setModal("new")}>+ Nueva prenda</button>
+      </div>
+
+      {loading && <div className="empty"><div className="ei">⏳</div><p>Cargando…</p></div>}
+      {!loading && products.length === 0 && (
+        <div className="empty"><div className="ei">👗</div><p>No tienes prendas aún.<br/>¡Agrega tu primera prenda!</p></div>
+      )}
+      {!loading && products.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Imagen</th><th>Nombre</th><th>Talla</th><th>Precio</th><th>Estado</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {products.map(p => (
+                <tr key={p.id}>
+                  <td>
+                    <img src={firstImagen(p.imagen)||"https://via.placeholder.com/60x80?text=?"} alt="" style={{width:44,height:56,objectFit:"cover",borderRadius:6}} />
+                  </td>
+                  <td style={{fontWeight:700,maxWidth:200,wordBreak:"break-word"}}>{p.nombre}</td>
+                  <td>{p.talla || "—"}</td>
+                  <td style={{fontWeight:700,color:"var(--rosa-d)"}}>{fmt(p.precio)}</td>
+                  <td><span className={`badge b-${p.estado}`}>{p.estado}</span></td>
+                  <td>
+                    <button className="btn-icon" title="Editar" onClick={()=>setModal(p)}>✏️</button>
+                    <button className="btn-icon" title="Eliminar" onClick={()=>del(p)} style={{color:"var(--danger)"}}>🗑️</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {modal && (
+        <ProductModal
+          product={modal === "new" ? null : modal}
+          onClose={()=>setModal(null)}
+          onSave={()=>{ setModal(null); load(); toast("✅ Guardado"); }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ── Vista de pedidos ──────────────────────────────────────────
+function OrderDetail({ order, onClose, onStatusChange }) {
+  const [status, setStatus] = useState(order.estado);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    setSaving(true);
+    try { await api.updateOrderStatus(order.id_pedido, status); onStatusChange(order.id_pedido, status); onClose(); }
+    catch(e) { alert(e.message); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="modal">
+        <div className="modal-header">
+          <h3>📦 {order.id_pedido}</h3>
+          <button className="close-x" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body">
+          <div className="order-detail" style={{marginBottom:"1rem"}}>
+            <div className="detail-row"><div className="dk">Cliente</div><div className="dv">{order.cliente_nombre}</div></div>
+            <div className="detail-row"><div className="dk">Fecha</div><div className="dv">{order.fecha?.slice(0,16)}</div></div>
+            <div className="detail-row"><div className="dk">Email</div><div className="dv">{order.cliente_email||"—"}</div></div>
+            <div className="detail-row"><div className="dk">Teléfono</div><div className="dv">{order.cliente_tel||"—"}</div></div>
+            <div className="detail-row full"><div className="dk">Total</div><div className="dv" style={{fontSize:"1.2rem",color:"var(--rosa-d)"}}>{fmt(order.total)}</div></div>
+            {order.notas && <div className="detail-row full"><div className="dk">Notas</div><div className="dv">{order.notas}</div></div>}
+          </div>
+
+          <p style={{fontWeight:700,marginBottom:".5rem"}}>Prendas:</p>
+          <div className="table-wrap" style={{marginBottom:"1rem"}}>
+            <table>
+              <thead><tr><th>Vista</th><th>Prenda</th><th>Talla</th><th>Precio</th></tr></thead>
+              <tbody>
+                {(order.items||[]).map(item => (
+                  <tr key={item.id}>
+                    <td><img src={(parseImagen(item.imagen)[0] || "https://via.placeholder.com/60x80?text=?")} alt={item.nombre} style={{width:44,height:56,objectFit:"cover",borderRadius:8,border:"1px solid var(--borde)"}} /></td>
+                    <td>{item.nombre}</td><td>{item.talla||"—"}</td><td>{fmt(item.precio)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="form-group" style={{marginBottom:"1rem"}}>
+            <label>Cambiar estado</label>
+            <select value={status} onChange={e=>setStatus(e.target.value)}>
+              <option value="pendiente">Pendiente</option>
+              <option value="pagado">Pagado ✅</option>
+              <option value="enviado">Enviado 📦</option>
+              <option value="cancelado">Cancelado ✕</option>
+            </select>
+          </div>
+          <div className="form-actions">
+            <button className="btn btn-outline" onClick={onClose}>Cerrar</button>
+            <button className="btn btn-primary" onClick={save} disabled={saving}>
+              {saving ? <><span className="spinner"/> Guardando…</> : "💾 Actualizar estado"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function OrdersView({ toast }) {
+  const [orders,  setOrders]  = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [detail,  setDetail]  = useState(null);
+  const [filter,  setFilter]  = useState("");
+
+  const load = () => {
+    setLoading(true);
+    api.getOrders().then(setOrders).catch(()=>{}).finally(()=>setLoading(false));
+  };
+  useEffect(load, []);
+
+  const COLORS = { pendiente:"#f59e0b",pagado:"#10b981",enviado:"#3b82f6",cancelado:"#9ca3af" };
+
+  function onStatusChange(id, estado) {
+    setOrders(prev => prev.map(o => o.id_pedido===id ? {...o,estado} : o));
+    toast(`Pedido actualizado a "${estado}"`);
+    load();
+  }
+
+  const filtered = filter ? orders.filter(o=>o.estado===filter) : orders;
+
+  return (
+    <div>
+      <div className="section-header">
+        <h2>📋 Pedidos</h2>
+        <div className="tabs" style={{marginBottom:0}}>
+          {["","pendiente","pagado","enviado","cancelado"].map(s => (
+            <button key={s} className={`tab${filter===s?" active":""}`} onClick={()=>setFilter(s)}>
+              {s||"Todos"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {loading && <div className="empty"><div className="ei">⏳</div><p>Cargando…</p></div>}
+      {!loading && filtered.length===0 && <div className="empty"><div className="ei">📋</div><p>Sin pedidos</p></div>}
+      {!loading && filtered.length > 0 && (
+        <>
+          <div className="table-wrap mobile-hide">
+            <table>
+              <thead><tr><th>Preview</th><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Estado</th><th></th></tr></thead>
+              <tbody>
+                {filtered.map(o => {
+                  const firstImg = parseImagen(o.items?.[0]?.imagen || "")[0] || "https://via.placeholder.com/60x80?text=?";
+                  return (
+                    <tr key={o.id_pedido}>
+                      <td><div className="preview-chip"><img src={firstImg} alt="preview" /><span>{o.items?.length || 0}</span></div></td>
+                      <td style={{fontFamily:"monospace",fontSize:".82rem"}}>{o.id_pedido}</td>
+                      <td style={{fontWeight:600}}>{o.cliente_nombre}</td>
+                      <td style={{color:"var(--gris)",fontSize:".82rem"}}>{o.fecha?.slice(0,16)}</td>
+                      <td style={{fontWeight:700,color:"var(--rosa-d)"}}>{fmt(o.total)}</td>
+                      <td><span className="badge" style={{background:COLORS[o.estado]+"22",color:COLORS[o.estado]}}>{o.estado}</span></td>
+                      <td><button className="btn btn-outline btn-sm" onClick={()=>setDetail(o)}>Ver</button></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="mobile-card-list">
+            {filtered.map(o => {
+              const firstImg = parseImagen(o.items?.[0]?.imagen || "")[0] || "https://via.placeholder.com/60x80?text=?";
+              return (
+                <div className="mobile-card" key={o.id_pedido}>
+                  <div className="row"><div className="preview-chip"><img src={firstImg} alt="preview" /><div><strong>{o.cliente_nombre}</strong><div style={{fontFamily:"monospace",fontSize:".78rem",color:"var(--gris)"}}>{o.id_pedido}</div></div></div><span className="badge" style={{background:COLORS[o.estado]+"22",color:COLORS[o.estado]}}>{o.estado}</span></div>
+                  <div className="row"><span style={{color:"var(--gris)"}}>{o.fecha?.slice(0,16)}</span><strong style={{color:"var(--rosa-d)"}}>{fmt(o.total)}</strong></div>
+                  <button className="btn btn-outline btn-sm" onClick={()=>setDetail(o)}>Ver pedido</button>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {detail && <OrderDetail order={detail} onClose={()=>setDetail(null)} onStatusChange={onStatusChange} />}
+    </div>
+  );
+}
+
+// ── Configuración ─────────────────────────────────────────────
+function ConfigView({ toast }) {
+  const [cfg, setCfg]         = useState({});
+  const [profile, setProfile] = useState({});
+  const [tab, setTab]         = useState("banco");
+  const [saving, setSaving]   = useState(false);
+  const [pw, setPw]           = useState({ actual:"", nueva:"", nueva2:"" });
+
+  useEffect(()=>{
+    api.getSellerConfig().then(setCfg).catch(()=>{});
+    api.getProfile().then(setProfile).catch(()=>{});
+  },[]);
+
+  async function saveBanco(e) {
+    e.preventDefault();
+    setSaving(true);
+    try { await api.updateSellerConfig(cfg); toast("✅ Datos de transferencia guardados"); }
+    catch(err){ toast("Error: "+err.message); }
+    finally{ setSaving(false); }
+  }
+
+  async function savePw(e) {
+    e.preventDefault();
+    if (pw.nueva !== pw.nueva2) { toast("Las contraseñas no coinciden"); return; }
+    setSaving(true);
+    try {
+      if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(pw.nueva)) { throw new Error("La nueva contraseña debe tener al menos 8 caracteres, una letra y un número"); }
+      await api.updateProfile({ password_actual: pw.actual, nueva_password: pw.nueva });
+      toast("✅ Contraseña actualizada");
+      setPw({ actual:"", nueva:"", nueva2:"" });
+    } catch(err) { toast("Error: "+err.message); }
+    finally { setSaving(false); }
+  }
+
+  const hCfg = k => e => setCfg({...cfg,[k]:e.target.value});
+  const hPw  = k => e => setPw({...pw,[k]:e.target.value});
+
+  return (
+    <div>
+      <div className="section-header"><h2>⚙️ Configuración</h2></div>
+      <div className="tabs">
+        <button className={`tab${tab==="banco"?" active":""}`} onClick={()=>setTab("banco")}>💳 Transferencia</button>
+        <button className={`tab${tab==="cuenta"?" active":""}`} onClick={()=>setTab("cuenta")}>👤 Mi cuenta</button>
+      </div>
+
+      {tab === "banco" && (
+        <div style={{background:"#fff",border:"1px solid var(--borde)",borderRadius:10,padding:"1.5rem"}}>
+          <p style={{marginBottom:"1rem",color:"var(--gris)",fontSize:".88rem"}}>
+            Estos datos aparecerán al comprador cuando confirme su pedido.
+          </p>
+          <form onSubmit={saveBanco}>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Titular de la cuenta</label>
+                <input value={cfg.banco_titular||""} onChange={hCfg("banco_titular")} placeholder="Nombre Apellido" />
+              </div>
+              <div className="form-group">
+                <label>RUT</label>
+                <input value={cfg.banco_rut||""} onChange={hCfg("banco_rut")} placeholder="12.345.678-9" />
+              </div>
+              <div className="form-group">
+                <label>Banco</label>
+                <input value={cfg.banco_nombre||""} onChange={hCfg("banco_nombre")} placeholder="Banco Estado" />
+              </div>
+              <div className="form-group">
+                <label>Tipo de cuenta</label>
+                <select value={cfg.banco_tipo||""} onChange={hCfg("banco_tipo")}>
+                  <option value="">Selecciona…</option>
+                  <option>Cuenta Corriente</option>
+                  <option>Cuenta Vista</option>
+                  <option>Cuenta de Ahorro</option>
+                  <option>Cuenta RUT</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Número de cuenta</label>
+                <input value={cfg.banco_cuenta||""} onChange={hCfg("banco_cuenta")} placeholder="123-456-789" />
+              </div>
+              <div className="form-group">
+                <label>Email de contacto</label>
+                <input type="email" value={cfg.banco_email||""} onChange={hCfg("banco_email")} placeholder="ventas@email.com" />
+              </div>
+              <div className="form-group full">
+                <label>Número WhatsApp (con código país)</label>
+                <input value={cfg.whatsapp_numero||""} onChange={hCfg("whatsapp_numero")} placeholder="56912345678" />
+              </div>
+            </div>
+            <div className="form-actions">
+              <button type="submit" className="btn btn-primary" disabled={saving}>
+                {saving ? <><span className="spinner"/> Guardando…</> : "💾 Guardar datos"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {tab === "cuenta" && (
+        <div style={{background:"#fff",border:"1px solid var(--borde)",borderRadius:10,padding:"1.5rem"}}>
+          <p style={{marginBottom:"1rem",fontWeight:700}}>Cuenta: {profile.nombre} {profile.apellido}</p>
+          <p style={{marginBottom:"1.5rem",color:"var(--gris)",fontSize:".88rem"}}>{profile.email}</p>
+          <form onSubmit={savePw}>
+            <div className="form-grid">
+              <div className="form-group full">
+                <label>Contraseña actual</label>
+                <input type="password" value={pw.actual} onChange={hPw("actual")} placeholder="Tu contraseña actual" required />
+              </div>
+              <div className="form-group">
+                <label>Nueva contraseña</label>
+                <input type="password" value={pw.nueva} onChange={hPw("nueva")} placeholder="Mín. 8, una letra y un número" required />
+              </div>
+              <div className="form-group">
+                <label>Repetir nueva contraseña</label>
+                <input type="password" value={pw.nueva2} onChange={hPw("nueva2")} placeholder="••••••••" required />
+              </div>
+            </div>
+            <div className="form-actions">
+              <button type="submit" className="btn btn-primary" disabled={saving}>
+                {saving ? <><span className="spinner"/> Guardando…</> : "🔒 Cambiar contraseña"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── App principal ─────────────────────────────────────────────
+function App() {
+  const [seller, setSeller] = useState(null);
+  const [page, setPage]     = useState("dashboard");
+  const [toast, setToast]   = useState("");
+  const [sideOpen, setSideOpen] = useState(false);
+
+  const showToast = msg => {
+    setToast(msg); setTimeout(()=>setToast(""), 3000);
+  };
+
+  const [sessionWarning, setSessionWarning] = useState(false); // aviso "sesión por expirar"
+
+  // ── Función de logout ────────────────────────────────────────
+  async function logout(reason) {
+    try { await api.logout(); } catch(_) {}
+    api.clearSession();
+    api.notifySessionChange("logout", reason === "other_tab"
+      ? "Tu sesión ha sido cerrada en otra pestaña."
+      : "");
+    setSeller(null);
+    setPage("dashboard");
+    setSessionWarning(false);
+    if (reason === "expired") showToast("⏱️ Sesión expirada. Inicia sesión nuevamente.");
+    if (reason === "other_tab") showToast("Tu sesión ha sido cerrada en otra pestaña.");
+  }
+
+  // ── Verificar sesión guardada al cargar ──────────────────────
+  useEffect(()=>{
+    const token = localStorage.getItem("seller_token");
+    const data  = localStorage.getItem("seller_data");
+    if (!token || !data) return;
+
+    // Verificación local: si ya expiró, limpiar sin llamar al servidor
+    if (!api.jwt.isValid(token)) {
+      api.clearSession();
+      return;
+    }
+
+    // Verificar con el servidor que la cuenta sigue activa
+    api.getProfile()
+      .then(s => setSeller(s))
+      .catch(() => {
+        api.clearSession();
+      });
+  },[]);
+
+  // ── Escuchar el evento global auth:expired (de apiFetch/uploadImages) ──
+  useEffect(()=>{
+    function handleExpired() { logout("expired"); }
+    window.addEventListener("auth:expired", handleExpired);
+    return () => window.removeEventListener("auth:expired", handleExpired);
+  }, []);  // eslint-disable-line
+
+  // ── Sincronizar cierre de sesión entre pestañas ───────────────
+  useEffect(()=>{
+    function handleStorage(event) {
+      if (event.key === "seller_token" && !event.newValue && seller) {
+        api.clearSession();
+        setSeller(null);
+        setPage("dashboard");
+        setSessionWarning(false);
+        showToast("Tu sesión ha sido cerrada en otra pestaña.");
+        return;
+      }
+
+      if (event.key === "seller_session_event" && event.newValue && seller) {
+        try {
+          const evt = JSON.parse(event.newValue);
+          if (evt?.type === "logout") {
+            api.clearSession();
+            setSeller(null);
+            setPage("dashboard");
+            setSessionWarning(false);
+            showToast(evt.message || "Tu sesión ha sido cerrada en otra pestaña.");
+          }
+        } catch (_) {}
+      }
+    }
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [seller]);
+
+  // ── Verificación periódica del token (cada 5 minutos) ────────
+  useEffect(()=>{
+    if (!seller) return; // solo correr cuando hay sesión activa
+
+    const CHECK_INTERVAL = 60 * 1000;        // cada 1 min
+    const WARN_THRESHOLD = 15 * 60;          // avisar cuando queden < 15 min (en segundos)
+
+    function checkToken() {
+      const token = localStorage.getItem("seller_token");
+      if (!token) { logout("expired"); return; }
+
+      const secsLeft = api.jwt.secondsLeft(token);
+
+      if (secsLeft <= 0) {
+        // Ya expiró
+        logout("expired");
+      } else if (secsLeft <= WARN_THRESHOLD) {
+        // Por expirar: mostrar aviso
+        setSessionWarning(true);
+      } else {
+        setSessionWarning(false);
+      }
+    }
+
+    checkToken(); // revisar inmediatamente al montar
+    const id = setInterval(checkToken, CHECK_INTERVAL);
+    return () => clearInterval(id);
+  }, [seller]); // eslint-disable-line
+
+  if (!seller) return <AuthScreen onLogin={setSeller} />;
+
+  const NAV = [
+    { id:"dashboard", label:"🏠 Inicio",    },
+    { id:"products",  label:"👗 Mis prendas"},
+    { id:"orders",    label:"📋 Pedidos"    },
+    { id:"config",    label:"⚙️ Configuración"},
+  ];
+
+  const TITLES = { dashboard:"Resumen", products:"Mis prendas", orders:"Pedidos", config:"Configuración" };
+
+  function nav(id) { setPage(id); setSideOpen(false); }
+
+  return (
+    <div className="app">
+      {/* Banner de sesión por expirar */}
+      {sessionWarning && (
+        <div className="session-warning-bar" role="status" aria-live="polite">
+          <div className="session-warning-copy">
+            <div className="session-warning-title">⏱️ Tu sesión expirará pronto</div>
+            <p>Tu sesión expirará pronto por seguridad. Si sigues usando el panel, simplemente continúa trabajando. Si el token expira, deberás iniciar sesión nuevamente.</p>
+          </div>
+          <div className="session-warning-actions">
+            <button
+              className="btn-renew"
+              onClick={() => {
+                setSessionWarning(false);
+                showToast("Aviso cerrado. Si la sesión expira, deberás iniciar sesión nuevamente.");
+              }}
+            >
+              Entendido
+            </button>
+            <button className="btn-renew btn-renew-logout" onClick={() => logout()}>
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+      )}
+      {/* Overlay sidebar móvil */}
+      <div className={`sidebar-overlay${sideOpen?" show":""}`} onClick={()=>setSideOpen(false)} />
+
+      {/* Sidebar */}
+      <aside className={`aside${sideOpen?" open":""}`}>
+        <div className="sidebar-logo">✨ Mi Tienda</div>
+        <ul className="nav">
+          {NAV.map(n => (
+            <li key={n.id} className={page===n.id?"active":""}>
+              <button onClick={()=>nav(n.id)}>{n.label}</button>
+            </li>
+          ))}
+          <li><a href="/" style={{color:"#9ca3af",fontSize:".85rem"}}>🛍️ Ver tienda</a></li>
+        </ul>
+        <div className="sidebar-footer">
+          <div style={{fontSize:".8rem",color:"#9ca3af",marginBottom:".5rem"}}>
+            {seller.nombre} {seller.apellido}
+          </div>
+          <button className="logout-btn" onClick={logout}>Cerrar sesión</button>
+        </div>
+      </aside>
+
+      {/* Main */}
+      <div className="main">
+        <div className="topbar">
+          <div style={{display:"flex",alignItems:"center",gap:".75rem"}}>
+            <button className="ham-btn" onClick={()=>setSideOpen(!sideOpen)}>☰</button>
+            <h1>{TITLES[page]}</h1>
+          </div>
+          <div className="topbar-actions">
+            <span style={{fontSize:".82rem",color:"var(--gris)",display:"none"}} className="d-md-block">
+              Hola, {seller.nombre}
+            </span>
+          </div>
+        </div>
+
+        <div className="content">
+          {page === "dashboard" && <Dashboard toast={showToast} />}
+          {page === "products"  && <ProductsView toast={showToast} />}
+          {page === "orders"    && <OrdersView  toast={showToast} />}
+          {page === "config"    && <ConfigView  toast={showToast} />}
+        </div>
+      </div>
+
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

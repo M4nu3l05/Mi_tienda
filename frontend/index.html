@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi Tienda — Ropa de Segunda Mano 💕</title>
+  <meta name="description" content="Prendas únicas de segunda mano a precios increíbles. Paga por transferencia bancaria. Envío a todo Chile.">
+  <meta property="og:title" content="Mi Tienda — Ropa de Segunda Mano">
+  <meta property="og:description" content="Prendas únicas de segunda mano. Envío a todo Chile.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👗</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="/js/api.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useMemo, useCallback } = React;
+const fmt = (n) => `$ ${Number(n).toLocaleString("es-CL")}`;
+const placeholder = "https://via.placeholder.com/300x400?text=Sin+imagen";
+
+function parseImagen(val) {
+  if (!val) return [];
+  if (typeof val !== "string") return [];
+  if (val.startsWith("[")) {
+    try {
+      const arr = JSON.parse(val);
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+  return [val];
+}
+
+function Toast({ msg }) { return msg ? <div className="toast">{msg}</div> : null; }
+function Badge({ estado }) { return <span className={`badge badge-${estado}`}>{estado}</span>; }
+
+function groupCart(cart) {
+  const groups = new Map();
+  for (const item of cart) {
+    const sellerId = item.seller_id || "sin-vendedor";
+    if (!groups.has(sellerId)) {
+      groups.set(sellerId, {
+        seller_id: sellerId,
+        seller_name: [item.seller_nombre, item.seller_apellido].filter(Boolean).join(" ") || "Vendedor/a",
+        items: [],
+      });
+    }
+    groups.get(sellerId).items.push(item);
+  }
+  return [...groups.values()].map(g => ({ ...g, total: g.items.reduce((s, p) => s + Number(p.precio || 0), 0) }));
+}
+
+function ProductCard({ product, onAdd, onOpen }) {
+  const disabled = product.estado !== "disponible";
+  const fotos = parseImagen(product.imagen);
+  const mainFoto = fotos[0] || placeholder;
+
+  return (
+    <div className="product-card clickable" onClick={() => onOpen(product)}>
+      <div className="img-wrap">
+        <img src={mainFoto} alt={product.nombre} loading="lazy" onError={e => e.target.src = placeholder} />
+        <Badge estado={product.estado} />
+      </div>
+      <div className="info">
+        <div className="nombre">{product.nombre}</div>
+        {product.talla && <div className="talla">Talla: {product.talla}</div>}
+        {product.seller_nombre && <div className="seller-line">✨ {product.seller_nombre} {product.seller_apellido || ""}</div>}
+        <div className="precio">{fmt(product.precio)}</div>
+        {product.descripcion && <div className="desc clamp-2">{product.descripcion}</div>}
+      </div>
+      <div className="card-footer two-buttons">
+        <button className="btn btn-outline btn-sm" onClick={(e) => { e.stopPropagation(); onOpen(product); }}>Ver detalle</button>
+        <button className="btn btn-primary btn-sm add-btn" disabled={disabled} onClick={(e) => { e.stopPropagation(); onAdd(product); }}>
+          {disabled ? (product.estado === "vendido" ? "Vendido" : "Reservado") : "🛍️ Agregar"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ProductDetailModal({ product, onClose, onAdd }) {
+  const [detail, setDetail] = useState(product);
+  const [idx, setIdx] = useState(0);
+  const fotos = parseImagen(detail?.imagen);
+  const mainFoto = fotos[idx] || placeholder;
+  const disabled = detail?.estado !== "disponible";
+
+  useEffect(() => {
+    setDetail(product);
+    setIdx(0);
+    api.getProduct(product.id).then(setDetail).catch(() => {});
+  }, [product]);
+
+  return (
+    <div className="overlay center" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="detail-modal">
+        <div className="drawer-header">
+          <h2>Detalle del producto</h2>
+          <button className="close-btn" onClick={onClose}>✕</button>
+        </div>
+        <div className="detail-body">
+          <div>
+            <div className="detail-main-image"><img src={mainFoto} alt={detail.nombre} onError={e => e.target.src = placeholder} /></div>
+            {fotos.length > 1 && (
+              <div className="thumb-grid">
+                {fotos.map((foto, i) => (
+                  <button key={i} className={`thumb-btn${i === idx ? " active" : ""}`} onClick={() => setIdx(i)}>
+                    <img src={foto} alt={`Foto ${i + 1}`} onError={e => e.target.src = placeholder} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="detail-info">
+            <Badge estado={detail.estado} />
+            <h3>{detail.nombre}</h3>
+            <div className="detail-price">{fmt(detail.precio)}</div>
+            {detail.talla && <p><strong>Talla:</strong> {detail.talla}</p>}
+            {detail.seller_nombre && <p><strong>Vende:</strong> {detail.seller_nombre} {detail.seller_apellido || ""}</p>}
+            <div className="detail-description">
+              <strong>Descripción</strong>
+              <p>{detail.descripcion || "Sin descripción adicional."}</p>
+            </div>
+            <div className="detail-actions">
+              <button className="btn btn-outline" onClick={onClose}>Cerrar</button>
+              <button className="btn btn-primary" disabled={disabled} onClick={() => { onAdd(detail); onClose(); }}>
+                {disabled ? "No disponible" : "Agregar al carrito"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CartItem({ item, onRemove }) {
+  return (
+    <div className="cart-item">
+      <img src={parseImagen(item.imagen)[0] || placeholder} alt={item.nombre} loading="lazy" onError={e => e.target.src = placeholder}/>
+      <div className="cart-item-info">
+        <div className="nombre">{item.nombre}</div>
+        {item.talla && <div className="talla">Talla: {item.talla}</div>}
+        <div className="precio">{fmt(item.precio)}</div>
+      </div>
+      <button className="remove" onClick={() => onRemove(item.id)} title="Quitar">✕</button>
+    </div>
+  );
+}
+
+function CheckoutForm({ group, onSuccess, onCancel }) {
+  const [form, setForm] = useState({ nombre: "", email: "", tel: "", notas: "" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const handle = k => e => setForm({ ...form, [k]: e.target.value });
+
+  async function submit(e) {
+    e.preventDefault();
+    if (!form.nombre.trim()) return setError("Tu nombre es obligatorio.");
+    setLoading(true); setError("");
+    try {
+      const result = await api.createOrder({
+        cliente_nombre: form.nombre,
+        cliente_email: form.email,
+        cliente_tel: form.tel,
+        notas: form.notas,
+        items: group.items.map(p => ({ id: p.id })),
+      });
+      onSuccess(result, group);
+    } catch (err) {
+      setError(err.message || "No se pudo crear el pedido");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <div className="seller-group-header" style={{marginBottom:"1rem"}}>
+        <div>
+          <strong>{group.seller_name}</strong>
+          <div className="mini-muted">{group.items.length} {group.items.length === 1 ? "prenda" : "prendas"} · 1 pedido</div>
+        </div>
+        <strong>{fmt(group.total)}</strong>
+      </div>
+      {error && <div className="error-inline">⚠️ {error}</div>}
+      <div className="form-group">
+        <label>Nombre completo *</label>
+        <input value={form.nombre} onChange={handle("nombre")} placeholder="María González" required />
+      </div>
+      <div className="form-group">
+        <label>Email (opcional)</label>
+        <input type="email" value={form.email} onChange={handle("email")} placeholder="maria@email.com" />
+      </div>
+      <div className="form-group">
+        <label>Teléfono (opcional)</label>
+        <input value={form.tel} onChange={handle("tel")} placeholder="+56 9 1234 5678" />
+      </div>
+      <div className="form-group">
+        <label>Notas adicionales</label>
+        <textarea value={form.notas} onChange={handle("notas")} placeholder="¿Algo que debamos saber?" />
+      </div>
+      <div className="detail-actions">
+        <button type="button" className="btn btn-outline" onClick={onCancel}>← Volver</button>
+        <button type="submit" className="btn btn-primary" disabled={loading}>{loading ? "Procesando…" : "✅ Confirmar pedido"}</button>
+      </div>
+    </form>
+  );
+}
+
+function OrderConfirm({ result, onClose }) {
+  const { id_pedido, total, seller_id } = result;
+  const [copied, setCopied] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
+  const [cfg, setCfg] = useState(result.banco || {});
+
+  useEffect(() => { api.getPublicConfig(seller_id).then(data => setCfg(prev => ({ ...prev, ...data }))).catch(() => {}); }, [seller_id]);
+
+  const textoTransferencia = [
+    `Pedido: ${id_pedido}`,
+    `Monto: ${fmt(total)}`,
+    "",
+    cfg.banco_titular || "",
+    cfg.banco_rut || "",
+    cfg.banco_nombre || "",
+    cfg.banco_tipo || "",
+    cfg.banco_cuenta || "",
+    cfg.banco_email || "",
+  ].filter((l, i) => i < 3 || l).join("\n");
+
+  function copyAll() {
+    navigator.clipboard.writeText(textoTransferencia).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); });
+  }
+  function copyId() {
+    navigator.clipboard.writeText(id_pedido).then(() => { setCopiedId(true); setTimeout(() => setCopiedId(false), 2500); });
+  }
+  function openWhatsApp() {
+    // Buscar número en cfg (del getPublicConfig) o en result.banco (respuesta del createOrder)
+    const numero = (cfg?.whatsapp_numero || result?.banco?.whatsapp_numero || "").replace(/\D/g, "");
+    if (!numero) {
+      alert("La vendedora aún no ha configurado su número de WhatsApp. Contacta directamente con ella.");
+      return;
+    }
+    const msg = encodeURIComponent(`Hola! Realicé el pedido *${id_pedido}* por ${fmt(total)}. Te adjunto el comprobante de transferencia.`);
+    window.open(`https://wa.me/${numero}?text=${msg}`, "_blank");
+  }
+
+  return (
+    <div>
+      <div className="confirm-box">
+        <div style={{fontSize:"2rem"}}>🎉</div>
+        <h3 style={{margin:".4rem 0"}}>¡Pedido recibido!</h3>
+        <p style={{fontSize:".88rem",color:"#065f46"}}>Tu número de pedido es:</p>
+        <div className="order-id">{id_pedido}</div>
+        <p style={{fontSize:".83rem",color:"#065f46",marginTop:".3rem"}}>Total: <strong>{fmt(total)}</strong></p>
+      </div>
+
+      <div className="bank-box">
+        <h4>Datos de transferencia</h4>
+        <div className="bank-grid">
+          <div><span>Titular</span><strong>{cfg.banco_titular || "No configurado"}</strong></div>
+          <div><span>RUT</span><strong>{cfg.banco_rut || "No configurado"}</strong></div>
+          <div><span>Banco</span><strong>{cfg.banco_nombre || "No configurado"}</strong></div>
+          <div><span>Tipo de cuenta</span><strong>{cfg.banco_tipo || "No configurado"}</strong></div>
+          <div><span>Número de cuenta</span><strong>{cfg.banco_cuenta || "No configurado"}</strong></div>
+          <div><span>Email</span><strong>{cfg.banco_email || "No configurado"}</strong></div>
+        </div>
+      </div>
+
+      <div className="confirm-actions">
+        <button
+          className="btn btn-primary btn-whatsapp"
+          onClick={openWhatsApp}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="white" style={{ flexShrink: 0 }}>
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+          </svg>
+          <span>Enviar comprobante por WhatsApp</span>
+        </button>
+        <div className="confirm-actions-secondary" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:".6rem"}}>
+          <button className="btn btn-outline" onClick={copyId}>{copiedId ? "✅ Copiado" : "📋 Copiar código"}</button>
+          <button className="btn btn-outline" onClick={copyAll}>{copied ? "✅ Copiado" : "📋 Copiar datos"}</button>
+        </div>
+      </div>
+
+      <button className="btn btn-outline confirm-back-btn" onClick={onClose} style={{width:"100%",marginTop:".8rem",minHeight:"44px"}}>🏠 Volver a la tienda</button>
+    </div>
+  );
+}
+
+function CartDrawer({ cart, onRemove, onClose, onCartCleared }) {
+  const [view, setView] = useState("cart");
+  const [selectedGroup, setSelectedGroup] = useState(null);
+  const [result, setResult] = useState(null);
+  const groups = useMemo(() => groupCart(cart), [cart]);
+  const total = useMemo(() => cart.reduce((s, p) => s + Number(p.precio || 0), 0), [cart]);
+
+  function handleSuccess(res, group) {
+    setResult(res);
+    setView("confirm");
+    onCartCleared(group.items.map(i => i.id));
+  }
+
+  return (
+    <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="drawer">
+        <div className="drawer-header">
+          <h2>
+            {view === "cart" && "🛒 Tu carrito"}
+            {view === "checkout" && "📝 Finalizar pedido"}
+            {view === "confirm" && "✅ Pedido confirmado"}
+          </h2>
+          <button className="close-btn" onClick={onClose}>✕</button>
+        </div>
+        <div className="drawer-body">
+          {view === "cart" && (
+            cart.length === 0 ? (
+              <div className="empty-state"><div className="icon">🛍️</div><p>Tu carrito está vacío</p></div>
+            ) : (
+              <div className="group-list">
+                {groups.map(group => (
+                  <div className="seller-group" key={group.seller_id}>
+                    <div className="seller-group-header">
+                      <div>
+                        <strong>{group.seller_name}</strong>
+                        <div className="mini-muted">{group.items.length} {group.items.length === 1 ? "prenda" : "prendas"}</div>
+                      </div>
+                      <strong>{fmt(group.total)}</strong>
+                    </div>
+                    {group.items.map(item => <CartItem key={item.id} item={item} onRemove={onRemove} />)}
+                    <div className="group-actions">
+                      <button className="btn btn-primary" onClick={() => { setSelectedGroup(group); setView("checkout"); }}>Pagar carrito</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
+          )}
+          {view === "checkout" && selectedGroup && <CheckoutForm group={selectedGroup} onSuccess={handleSuccess} onCancel={() => setView("cart")} />}
+          {view === "confirm" && result && <OrderConfirm result={result} onClose={onClose} />}
+        </div>
+        {view === "cart" && cart.length > 0 && (
+          <div className="drawer-footer">
+            <div className="total-row"><span>{cart.length} {cart.length === 1 ? "prenda" : "prendas"}</span><span>{fmt(total)}</span></div>
+            {groups.length > 1 && (
+              <div className="multi-seller-notice">
+                <span>⚠️</span>
+                <span>Tienes prendas de <strong>{groups.length} vendedoras</strong>. Cada bloque genera un pedido y transferencia separada.</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [products, setProducts] = useState([]);
+  const [cart, setCart] = useState([]);
+  const [showCart, setShowCart] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+  const [detail, setDetail] = useState(null);
+
+  const showToast = useCallback(msg => { setToast(msg); setTimeout(() => setToast(""), 2800); }, []);
+  const loadProducts = useCallback(() => {
+    setLoading(true);
+    api.getProducts({ estado: "disponible" })
+      .then(setProducts)
+      .catch(() => setError("No se pudo cargar el catálogo. Intenta recargar."))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => { loadProducts(); }, [loadProducts]);
+
+  function addToCart(product) {
+    if (cart.find(p => p.id === product.id)) return showToast("Esta prenda ya está en tu carrito.");
+    setCart(prev => [...prev, product]);
+    showToast(`"${product.nombre}" agregado al carrito ✓`);
+  }
+
+  function removeFromCart(id) { setCart(prev => prev.filter(p => p.id !== id)); }
+  function handleCartCleared(ids = []) {
+    setCart(prev => prev.filter(p => !ids.includes(p.id)));
+    loadProducts();
+  }
+
+  const availableCount = products.filter(p => p.estado === "disponible").length;
+
+  return (
+    <>
+      <header>
+        <div className="logo">✨ Mi Tienda</div>
+        <div className="header-actions">
+          <a href="/admin.html" className="seller-btn" title="Panel vendedora">🔐 <span>Vendedora</span></a>
+          <button className="cart-btn" onClick={() => setShowCart(true)}>🛒 Carrito{cart.length > 0 && <span className="cart-badge">{cart.length}</span>}</button>
+        </div>
+      </header>
+
+      <section className="hero">
+        <h1>Ropa de Segunda Mano 💕</h1>
+        <p>Prendas únicas con mucho amor · Envío a todo Chile</p>
+        <button className="btn btn-primary" onClick={() => document.getElementById("catalogo").scrollIntoView({ behavior: "smooth" })}>Ver catálogo ↓</button>
+      </section>
+
+      <section className="products-section" id="catalogo">
+        <h2 className="section-title">Prendas disponibles {!loading && availableCount > 0 && <span className="title-count">({availableCount})</span>}</h2>
+        {loading && <div className="empty-state"><div style={{fontSize:"2rem"}}>⏳</div><p>Cargando catálogo…</p></div>}
+        {error && <div className="error-inline">{error}</div>}
+        {!loading && !error && products.length === 0 && <div className="empty-state"><div className="icon">👗</div><p>Por el momento no hay prendas disponibles.<br/>¡Vuelve pronto!</p></div>}
+        {!loading && !error && products.length > 0 && <div className="products-grid">{products.map(p => <ProductCard key={p.id} product={p} onAdd={addToCart} onOpen={setDetail} />)}</div>}
+      </section>
+
+      {detail && <ProductDetailModal product={detail} onClose={() => setDetail(null)} onAdd={addToCart} />}
+      {showCart && <CartDrawer cart={cart} onRemove={removeFromCart} onClose={() => setShowCart(false)} onCartCleared={handleCartCleared} />}
+      <Toast msg={toast} />
+
+      <footer className="site-footer">
+        <p>Hecho con 💕 · Todos los precios en CLP · Pago por transferencia bancaria</p>
+      </footer>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Dependencias — siempre ejecutar "npm install" después de clonar
+node_modules/
+
+# Variables de entorno — NUNCA subir al repositorio
+.env
+*.env
+!.env.example
+
+# Base de datos local
+database/store.db
+*.db
+*.db-shm
+*.db-wal
+
+# Imágenes subidas por vendedoras (no versionar en git)
+frontend/uploads/*.jpg
+frontend/uploads/*.jpeg
+frontend/uploads/*.png
+frontend/uploads/*.webp
+frontend/uploads/*.gif
+!frontend/uploads/README.txt
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/settings.json
+.idea/
+*.suo
+*.swp
